@@ -44,36 +44,29 @@ class Behavior(Node):
         self._tf_buffer = Buffer()
         self._tf_listener = TransformListener(self._tf_buffer, self)
 
-        # Path Subscriber
-        self._sub_path = self.create_subscription(Path, "path", self._callback_sub_path, 2)
-
         # YOLO Result Subscriber
         self._sub_yolo_result = self.create_subscription(Int64MultiArray, "yolo/result", self._callback_yolo_result, 2)
 
         # Path request publisher
         self._pub_path_request = self.create_publisher(Path, "path_request", 2)
 
-        # Publish lookahead
-        self._pub_lookahead = self.create_publisher(PoseStamped, "lookahead", 2)
-
         # Handles: Timers
-        self._timer = self.create_timer(0.05, self.finite_state_machine)
+        self._timer = self.create_timer(0.2, self.finite_state_machine)
 
         # Other Instance Variables
         self._last_plan_time = self.get_clock().now()
-        self._path = []
         
         self.rbt_x = 0.0
         self.rbt_y = 0.0
         self.rbt_ang = 0.0
         self.goal_x = 0.0
         self.goal_y = 0.0
-        self.final_ang = 0.0
+        self.goal_ang = 0.0
         self.state = None
         self.at_sign = 0
         
         # constants
-        self.FINAL_ANGLE_THRESHOLD = np.pi / 180.0 * 2.0 # 2 degree
+        self.GOAL_ANGLE_THRESHOLD = np.pi / 180.0 * 2.0 # 2 degree
         self.DISTANCE_THRESHOLD = 0.05 # 5 cm
         
         # Transition to the first sign
@@ -94,51 +87,52 @@ class Behavior(Node):
 
         # set the goal point before transition to the new state
         if new_state == State.GO_TO_SIGN_1:
-            self.goal_x = 1.25
-            self.goal_y = -0.15
-            self.final_ang = - pi / 180.0 * 2.0
+            self.goal_x = 0.5
+            self.goal_y = -0.1
+            self.goal_ang = - pi / 180.0 * 2.0
         elif new_state == State.GO_TO_SIGN_2:
             self.goal_x = 0.3
-            self.goal_y = -0.9
-            self.final_ang = -pi / 180 * 175
+            self.goal_y = 0.0
+            self.goal_ang = -pi / 180 * 175
         elif new_state == State.GO_TO_SIGN_3:
-            self.goal_x = 1.05
-            self.goal_y = -0.45
-            self.final_ang = pi/2
+            self.goal_x = 0.0
+            self.goal_y = 0.0
+            self.goal_ang = pi/2
         elif new_state == State.GO_TO_END:
-            self.goal_x = 1.4
-            self.goal_y = -0.9
-            self.final_ang = 0.0
+            self.goal_x = 0.0
+            self.goal_y = 0.0
+            self.goal_ang = 0.0
         elif new_state == State.LEFT:
             self.goal_x = self.rbt_x
             self.goal_y = self.rbt_y
-            self.final_ang = self.rbt_ang + pi
+            self.goal_ang = self.rbt_ang + pi
         elif new_state == State.RIGHT:
             self.goal_x = self.rbt_x
             self.goal_y = self.rbt_y
-            self.final_ang = self.rbt_ang - pi
+            self.goal_ang = self.rbt_ang - pi
         elif new_state == State.SPIN_LEFT_A:
             self.goal_x = self.rbt_x
             self.goal_y = self.rbt_y
-            self.final_ang = self.rbt_ang - pi * 0.75 # 135 deg right
+            self.goal_ang = self.rbt_ang - pi * 0.75 # 135 deg right
         elif new_state == State.SPIN_LEFT_B:
             self.goal_x = self.rbt_x
             self.goal_y = self.rbt_y
-            self.final_ang = self.rbt_ang - pi * 0.75 # 135 deg right
+            self.goal_ang = self.rbt_ang - pi * 0.75 # 135 deg right
         elif new_state == State.SPIN_RIGHT_A:
             self.goal_x = self.rbt_x
             self.goal_y = self.rbt_y
-            self.final_ang = self.rbt_ang + pi * 0.75 # 135 deg right
+            self.goal_ang = self.rbt_ang + pi * 0.75 # 135 deg right
         elif new_state == State.SPIN_RIGHT_B:
             self.goal_x = self.rbt_x
             self.goal_y = self.rbt_y
-            self.final_ang = self.rbt_ang + pi * 0.75 # 135 deg right
+            self.goal_ang = self.rbt_ang + pi * 0.75 # 135 deg right
         elif new_state == State.CAPTURE:
             pass
         elif new_state == State.GO_TO_NEXT_SIGN:
             pass
         elif new_state == State.END:
             pass
+        self.get_logger().info(f"Transitioned to [{self.state.name}]")
 
 
     def finite_state_machine(self):
@@ -147,47 +141,30 @@ class Behavior(Node):
         The callback checks if the terminating condition for each state is reached, before calling `transition_state_to()` to transition to the next state.
         '''
 
-        # Get the smoothly interpolated robot frame (and thus its position and heading)
-        try:
-            t = self._tf_buffer.lookup_transform('map', 'base_link', rclpy.time.Time())
-        except:
-            self.get_logger().info("Waiting for robot tf to become available...")
-            return
-        self.rbt_x = t.transform.translation.x
-        self.rbt_y = t.transform.translation.y
-        q = t.transform.rotation
-        sy_cp = 2.0 * (q.w * q.z + q.x * q.y) # x and y are zero
-        cy_cp = 1.0 - 2.0 * (q.y * q.y + q.z * q.z) # y is zero
-        self.rbt_ang = atan2(sy_cp, cy_cp)
-        
-        # Request a path at regular intervals (by default, a plan is requested every 1s)
-        self._request_plan(self.rbt_x, self.rbt_y, self.goal_x, self.goal_y)
+        if not self.try_get_rbt_pose():
+            return # wait until the robot is ready.
         
         # Gets the lookahead point.
-        lookahead_x, lookahead_y = self._get_lookahead_point(0.1)
-        self._send_lookahead_to_controller(lookahead_x, lookahead_y, self.final_ang)
+        # lookahead_x, lookahead_y = self._get_lookahead_point(0.1)
+        # self._send_lookahead_to_controller(lookahead_x, lookahead_y, self.goal_ang)
 
         if self.state == State.GO_TO_SIGN_1:
-            self.get_logger().info(f"[{self.state.name}] Waiting to reach Goal (and do final turn).")
-            if self.rbt_close_to_goal(self.DISTANCE_THRESHOLD) and self.rbt_ang_close_to_final_ang(self.FINAL_ANGLE_THRESHOLD):
+            if self.rbt_close_to_goal(self.DISTANCE_THRESHOLD) and self.rbt_ang_close_to_goal_ang(self.GOAL_ANGLE_THRESHOLD):
                 self.at_sign = 1
                 self.transition_state_to(State.CAPTURE)
         
         elif self.state == State.GO_TO_SIGN_2:
-            self.get_logger().info(f"[{self.state.name}] Waiting to reach Goal (and do final turn).")
-            if self.rbt_close_to_goal(self.DISTANCE_THRESHOLD) and self.rbt_ang_close_to_final_ang(self.FINAL_ANGLE_THRESHOLD):
+            if self.rbt_close_to_goal(self.DISTANCE_THRESHOLD) and self.rbt_ang_close_to_goal_ang(self.GOAL_ANGLE_THRESHOLD):
                 self.at_sign = 2
                 self.transition_state_to(State.CAPTURE)
 
         elif self.state == State.GO_TO_SIGN_3:
-            self.get_logger().info(f"[{self.state.name}] Waiting to reach Goal (and do final turn).")
-            if self.rbt_close_to_goal(self.DISTANCE_THRESHOLD) and self.rbt_ang_close_to_final_ang(self.FINAL_ANGLE_THRESHOLD):
+            if self.rbt_close_to_goal(self.DISTANCE_THRESHOLD) and self.rbt_ang_close_to_goal_ang(self.GOAL_ANGLE_THRESHOLD):
                 self.at_sign = 3
                 self.transition_state_to(State.CAPTURE)
 
         elif self.state == State.GO_TO_END:
-            self.get_logger().info(f"[{self.state.name}] Waiting to reach Goal (and do final turn).")
-            if self.rbt_close_to_goal(self.DISTANCE_THRESHOLD) and self.rbt_ang_close_to_final_ang(self.FINAL_ANGLE_THRESHOLD):
+            if self.rbt_close_to_goal(self.DISTANCE_THRESHOLD) and self.rbt_ang_close_to_goal_ang(self.GOAL_ANGLE_THRESHOLD):
                 self.transition_state_to(State.END)
 
         elif self.state == State.CAPTURE:
@@ -210,7 +187,6 @@ class Behavior(Node):
                     self.transition_state_to(State.GO_TO_NEXT_SIGN)
         
         elif self.state == State.GO_TO_NEXT_SIGN:
-            self.get_logger().info(f"[{self.state.name}] Switching state...")
             if self.at_sign == 1:
                 self.transition_state_to(State.GO_TO_SIGN_2)
             elif self.at_sign == 2:
@@ -219,33 +195,27 @@ class Behavior(Node):
                 self.transition_state_to(State.GO_TO_END)
 
         elif self.state == State.LEFT:
-            self.get_logger().info(f"[{self.state.name}] Performing action.")
-            if self.rbt_ang_close_to_final_ang(self.FINAL_ANGLE_THRESHOLD):
+            if self.rbt_ang_close_to_goal_ang(self.GOAL_ANGLE_THRESHOLD):
                 self.transition_state_to(State.GO_TO_NEXT_SIGN)
 
         elif self.state == State.RIGHT:
-            self.get_logger().info(f"[{self.state.name}] Performing action.")
-            if self.rbt_ang_close_to_final_ang(self.FINAL_ANGLE_THRESHOLD):
+            if self.rbt_ang_close_to_goal_ang(self.GOAL_ANGLE_THRESHOLD):
                 self.transition_state_to(State.GO_TO_NEXT_SIGN)
 
         elif self.state == State.SPIN_LEFT_A:
-            self.get_logger().info(f"[{self.state.name}] Performing action.")
-            if self.rbt_ang_close_to_final_ang(self.FINAL_ANGLE_THRESHOLD):
+            if self.rbt_ang_close_to_goal_ang(self.GOAL_ANGLE_THRESHOLD):
                 self.transition_state_to(State.SPIN_LEFT_B)
 
         elif self.state == State.SPIN_LEFT_B:
-            self.get_logger().info(f"[{self.state.name}] Performing action.")
-            if self.rbt_ang_close_to_final_ang(self.FINAL_ANGLE_THRESHOLD):
+            if self.rbt_ang_close_to_goal_ang(self.GOAL_ANGLE_THRESHOLD):
                 self.transition_state_to(State.GO_TO_NEXT_SIGN)
 
         elif self.state == State.SPIN_RIGHT_A:
-            self.get_logger().info(f"[{self.state.name}] Performing action.")
-            if self.rbt_ang_close_to_final_ang(self.FINAL_ANGLE_THRESHOLD):
+            if self.rbt_ang_close_to_goal_ang(self.GOAL_ANGLE_THRESHOLD):
                 self.transition_state_to(State.SPIN_RIGHT_B)
 
         elif self.state == State.SPIN_RIGHT_B:
-            self.get_logger().info(f"[{self.state.name}] Performing action.")
-            if self.rbt_ang_close_to_final_ang(self.FINAL_ANGLE_THRESHOLD):
+            if self.rbt_ang_close_to_goal_ang(self.GOAL_ANGLE_THRESHOLD):
                 self.transition_state_to(State.GO_TO_NEXT_SIGN)
 
         elif self.state == State.END:
@@ -254,6 +224,9 @@ class Behavior(Node):
 
         else:
             self.get_logger().warn("STATE IS NOT CODED! NOTHING DONE!")
+
+        # Request a path at regular intervals (by default, a plan is requested every 1s)
+        self._request_plan(self.rbt_x, self.rbt_y, self.goal_x, self.goal_y, self.goal_ang)
             
     def rbt_close_to_goal(self, threshold=0.05):
         '''
@@ -261,52 +234,77 @@ class Behavior(Node):
         
         :param threshold: If the robot is within this threshold distance (meters) from the goal point, the robot is considered to be on the goal point.
         '''
-        return hypot(self.goal_x - self.rbt_x, self.goal_y - self.rbt_y) < threshold
 
-    def rbt_ang_close_to_final_ang(self, threshold=0.034):
+        err = hypot(self.goal_x - self.rbt_x, self.goal_y - self.rbt_y)
+        print("dist:", err)
+        return err < threshold
+
+    def rbt_ang_close_to_goal_ang(self, threshold=0.034):
         '''
         Returns true if the robot is facing the same direction as the final goal angle.
         
         :param threshold: If the robot's heading is within a threshold angle (radians) from the final goal angle, the robot is considered to be facing the same direction.
         '''
-        return abs(ang_diff(self.final_ang, self.rbt_ang)) < threshold
+
+        err = ang_diff(self.goal_ang, self.rbt_ang)
+        print("angle(deg):", err / pi * 180)
+        return abs(err) < threshold
     
-    def _get_lookahead_point(self, lookahead_distance: float):
+    def try_get_rbt_pose(self):
         '''
-        Gets the lookahead point that is a lookahead distance away from the robot. This point is in the direction of the goal along the path, from the closest point to the robot.
-        If the goal (last point on the path) is closer than the lookahead distance, the goal point is returned.
-        If the path has not yet been received, the robot's coordinates are returned.
-        
-        :param lookahead_distance: The lookahead distance in meters.
-        :type lookahead_distance: float
+        Returns true if the robot pose is available, false otherwise.
         '''
-        if not self._path:
-            return (self.rbt_x, self.rbt_y)
-        
-        # Get closest
-        min_dist = inf
-        min_idx = len(self._path) - 1
-        for i, pose in enumerate(self._path):
-            dx = pose.pose.position.x - self.rbt_x
-            dy = pose.pose.position.y - self.rbt_y
-            dist = hypot(dx, dy)
-            if min_dist > dist:
-                min_dist = dist
-                min_idx = i
 
-        # Get lookahead
-        for i in range(min_idx, len(self._path)):
-            pos = self._path[i].pose.position
-            dx = pos.x - self.rbt_x
-            dy = pos.y - self.rbt_y
-            dist = hypot(dx, dy)
-            if dist > lookahead_distance:
-                return (pos.x, pos.y)
+        # Get the smoothly interpolated robot frame (and thus its position and heading)
+        try:
+            t = self._tf_buffer.lookup_transform('map', 'base_link', rclpy.time.Time())
+        except:
+            self.get_logger().info("Waiting for robot tf to become available...")
+            return False
+        self.rbt_x = t.transform.translation.x
+        self.rbt_y = t.transform.translation.y
+        q = t.transform.rotation
+        sy_cp = 2.0 * (q.w * q.z + q.x * q.y) # x and y are zero
+        cy_cp = 1.0 - 2.0 * (q.y * q.y + q.z * q.z) # y is zero
+        self.rbt_ang = atan2(sy_cp, cy_cp)
+        return True
+    
+    # def _get_lookahead_point(self, lookahead_distance: float):
+    #     '''
+    #     Gets the lookahead point that is a lookahead distance away from the robot. This point is in the direction of the goal along the path, from the closest point to the robot.
+    #     If the goal (last point on the path) is closer than the lookahead distance, the goal point is returned.
+    #     If the path has not yet been received, the robot's coordinates are returned.
+        
+    #     :param lookahead_distance: The lookahead distance in meters.
+    #     :type lookahead_distance: float
+    #     '''
+    #     if not self._path:
+    #         return (self.rbt_x, self.rbt_y)
+        
+    #     # Get closest
+    #     min_dist = inf
+    #     min_idx = len(self._path) - 1
+    #     for i, pose in enumerate(self._path):
+    #         dx = pose.pose.position.x - self.rbt_x
+    #         dy = pose.pose.position.y - self.rbt_y
+    #         dist = hypot(dx, dy)
+    #         if min_dist > dist:
+    #             min_dist = dist
+    #             min_idx = i
+
+    #     # Get lookahead
+    #     for i in range(min_idx, len(self._path)):
+    #         pos = self._path[i].pose.position
+    #         dx = pos.x - self.rbt_x
+    #         dy = pos.y - self.rbt_y
+    #         dist = hypot(dx, dy)
+    #         if dist > lookahead_distance:
+    #             return (pos.x, pos.y)
             
-        goal_pose = self._path[-1]
-        return (goal_pose.pose.position.x, goal_pose.pose.position.y)
+    #     goal_pose = self._path[-1]
+    #     return (goal_pose.pose.position.x, goal_pose.pose.position.y)
 
-    def _request_plan(self, rbt_x: float, rbt_y: float, goal_x: float, goal_y: float):
+    def _request_plan(self, rbt_x: float, rbt_y: float, goal_x: float, goal_y: float, goal_ang: float):
         '''
         Requests for a path at regular intervals, determined by self._plan_period. The path found accounts for inflation zones.
         
@@ -318,6 +316,8 @@ class Behavior(Node):
         :type goal_x: float
         :param goal_y: The y-coordinate (meters) of the goal point in the world frame.
         :type goal_y: float
+        :param goal_ang: The yaw (radians) of the goal point in the world frame.
+        :type goal_ang: float
         '''
         # silently return if none of the coords are received from the subscribers
         
@@ -339,43 +339,45 @@ class Behavior(Node):
         goal_pose = PoseStamped()
         goal_pose.pose.position.x = goal_x
         goal_pose.pose.position.y = goal_y
+        goal_pose.pose.orientation.w = cos(goal_ang / 2.0)
+        goal_pose.pose.orientation.z = sin(goal_ang / 2.0)
         msg_path_request.poses = [rbt_pose, goal_pose]
 
         # publish the message
         # self.get_logger().info(f"Sending Path Planning Request from Rbt @ ({rbt_x:7.3f}, {rbt_y:7.3f}) to Goal @ ({goal_x:7.3f}, {goal_y:7.3f})")
         self._pub_path_request.publish(msg_path_request)
 
-    def _send_lookahead_to_controller(self, lookahead_x: float, lookahead_y: float, final_ang: float):
-        '''
-        Publishes the lookahead point and the a "final" angle for the robot to turn to.
-        If the robot is able to reach the coordinates before another lookahead is published, the controller will turn the robot towards the final angle.
+    # def _send_lookahead_to_controller(self, lookahead_x: float, lookahead_y: float, goal_ang: float):
+    #     '''
+    #     Publishes the lookahead point and the a "final" angle for the robot to turn to.
+    #     If the robot is able to reach the coordinates before another lookahead is published, the controller will turn the robot towards the final angle.
         
-        :param lookahead_x: The x-coordinate (meters) of the lookahead point in the world frame.
-        :type lookahead_x: float
-        :param lookahead_y: The y-coordinate (meters) of the lookahead point in the world frame.
-        :type lookahead_y: float
-        :param final_ang: The final angle (radians) to face in the world frame
-        :type final_ang: float
-        '''
-        lookahead_pose = PoseStamped()
-        lookahead_pose.header.frame_id = "map"
-        lookahead_pose.header.stamp = self.get_clock().now().to_msg()
-        lookahead_pose.pose.position.x = lookahead_x
-        lookahead_pose.pose.position.y = lookahead_y
-        final_ang = (final_ang + pi) % (2*pi) - pi
-        q = lookahead_pose.pose.orientation
-        q.w = cos(final_ang * 0.5)
-        q.z = sin(final_ang * 0.5)
-        self._pub_lookahead.publish(lookahead_pose)
+    #     :param lookahead_x: The x-coordinate (meters) of the lookahead point in the world frame.
+    #     :type lookahead_x: float
+    #     :param lookahead_y: The y-coordinate (meters) of the lookahead point in the world frame.
+    #     :type lookahead_y: float
+    #     :param goal_ang: The final angle (radians) to face in the world frame
+    #     :type goal_ang: float
+    #     '''
+    #     lookahead_pose = PoseStamped()
+    #     lookahead_pose.header.frame_id = "map"
+    #     lookahead_pose.header.stamp = self.get_clock().now().to_msg()
+    #     lookahead_pose.pose.position.x = lookahead_x
+    #     lookahead_pose.pose.position.y = lookahead_y
+    #     goal_ang = (goal_ang + pi) % (2*pi) - pi
+    #     q = lookahead_pose.pose.orientation
+    #     q.w = cos(goal_ang * 0.5)
+    #     q.z = sin(goal_ang * 0.5)
+    #     self._pub_lookahead.publish(lookahead_pose)
 
-    def _callback_sub_path(self, msg: Path):
-        '''
-        Subscriber callback that is called everytime a path is received from the path planner.
+    # def _callback_sub_path(self, msg: Path):
+    #     '''
+    #     Subscriber callback that is called everytime a path is received from the path planner.
         
-        :param msg: Description
-        :type msg: Path
-        '''
-        self._path = msg.poses
+    #     :param msg: Description
+    #     :type msg: Path
+    #     '''
+    #     self._path = msg.poses
 
     def _callback_yolo_result(self, msg: Int64MultiArray):
         '''
@@ -383,27 +385,27 @@ class Behavior(Node):
         '''
 
         self.image_class = msg.data[0]
-        self.qr_message = ""
-        if msg.data[1] == 0:
-            self.qr_message = "spin left"
-        elif msg.data[1] == 1:
-            self.qr_message = "spin right"
-        elif msg.data[1] == 2:
-            self.qr_message = "dance left"
-        elif msg.data[1] == 3:
-            self.qr_message = "dance right"
+        # self.qr_message = ""
+        # if msg.data[1] == 0:
+        #     self.qr_message = "spin left"
+        # elif msg.data[1] == 1:
+        #     self.qr_message = "spin right"
+        # elif msg.data[1] == 2:
+        #     self.qr_message = "dance left"
+        # elif msg.data[1] == 3:
+        #     self.qr_message = "dance right"
 
 
-def ang_diff(final_angle: float, initial_angle: float):
+def ang_diff(goal_angle: float, initial_angle: float):
     '''
-    Calculates the angular difference (radians) between the two angles. It is given by `final_angle - initial_angle`, and with additional processing to ensure that the difference never exceeds -pi and pi radians.
+    Calculates the angular difference (radians) between the two angles. It is given by `goal_angle - initial_angle`, and with additional processing to ensure that the difference never exceeds -pi and pi radians.
     This has the effect of finding the shortest angular difference between the two angles.
     **This function should be used every time angles are subtracted**.
 
-    :param final_angle: An angle.
-    :param initial_angle: The angle to subtract from `final_angle`.
+    :param goal_angle: An angle.
+    :param initial_angle: The angle to subtract from `goal_angle`.
     '''
-    diff = float(final_angle) - float(initial_angle)
+    diff = float(goal_angle) - float(initial_angle)
     return (diff + pi) % (2*pi) - pi
 
 # Main Boiler Plate =============================================================

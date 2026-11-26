@@ -1,13 +1,16 @@
 ```bash
 sudo apt update
-sudo apt install ros-jazzy-desktop ros-dev-tools ros-jazzy-ros-gz ros-jazzy-turtlebot3-gazebo ros-jazzy-turtlebot3-teleop ros-jazzy-turtlebot3-cartographer ros-jazzy-nav2-map-server ros-jazzy-turtlebot3-navigation2 ros-jazzy-nav2-route -y
 sudo apt upgrade -y
+sudo apt install ros-jazzy-desktop ros-dev-tools ros-jazzy-turtlebot3-gazebo ros-jazzy-turtlebot3-teleop ros-jazzy-turtlebot3-cartographer ros-jazzy-nav2-map-server ros-jazzy-nav2-bringup python3-pip -y
+pip install ultralytics "numpy<2" "setuptools<70.0.0" --break-system-packages
+
 cd $HOME
 git clone https://github.com/laiyankai/tb3_yolo
 cd $HOME/tb3_yolo
 colcon build --symlink-install
 chmod +x *.sh
 echo $ROS_DOMAIN_ID
+
 ```
 
 ```bash

@@ -62,6 +62,10 @@ private:
     double rbt_y_;                // read only; written only by subscriber(s)
     double goal_x_;               // read only; written only by subscriber(s)
     double goal_y_;               // read only; written only by subscriber(s)
+    double goal_qx_;               // read only; written only by subscriber(s)
+    double goal_qy_;               // read only; written only by subscriber(s)
+    double goal_qz_;               // read only; written only by subscriber(s)
+    double goal_qw_;               // read only; written only by subscriber(s)
 
     // Parameters
     double max_access_cost_; // read only; written only in constructor
@@ -122,6 +126,10 @@ private:
         this->rbt_y_ = msg->poses[0].pose.position.y;
         this->goal_x_ = msg->poses[1].pose.position.x;
         this->goal_y_ = msg->poses[1].pose.position.y;
+        this->goal_qx_ = msg->poses[1].pose.orientation.x;
+        this->goal_qy_ = msg->poses[1].pose.orientation.y;
+        this->goal_qz_ = msg->poses[1].pose.orientation.z;
+        this->goal_qw_ = msg->poses[1].pose.orientation.w;
 
         this->has_new_request_ = true;
     }
@@ -253,6 +261,12 @@ private:
 
                 // reverse path so that the front of the path is where the robot is, instead of where the goal is.
                 std::reverse(msg_path.poses.begin(), msg_path.poses.end());
+
+                // fill in the goal information
+                msg_path.poses.back().pose.orientation.x = this->goal_qx_;
+                msg_path.poses.back().pose.orientation.y = this->goal_qy_;
+                msg_path.poses.back().pose.orientation.z = this->goal_qz_;
+                msg_path.poses.back().pose.orientation.w = this->goal_qw_;
 
                 // publish path
                 this->pub_path_->publish(msg_path);

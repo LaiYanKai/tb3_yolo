@@ -1,14 +1,14 @@
   # relative to this file, the dataset is contained in `datasets/proj2/`
-  # images are located in the `datasets/traffic_signs/images/` folder.
-  # labels are located in the `datasets/traffic_signs/labels/` folder.
+  # images are located in the `datasets/yolo_workshop/images/` folder.
+  # labels are located in the `datasets/yolo_workshop/labels/` folder.
 
-  path: traffic_signs
+  path: yolo_workshop
   train: images/
   val: images/
   test: # (optional)
 
   # Classes
   names:
-    0: left
-    1: right
-    2: qr
+    0: bottle
+    1: case
+    2: origami

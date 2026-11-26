@@ -1,2 +1,2 @@
 #!/bin/bash
-ssh ece$1@10.42.0.$2
+ssh robot@192.168.68.123

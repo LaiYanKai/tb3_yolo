@@ -49,7 +49,7 @@ public:
         this->declare_parameter<std::string>("img_prefix", "img");
         this->img_prefix_ = this->get_parameter("img_prefix").get_value<std::string>();
 
-        this->declare_parameter<std::string>("directory", "train_yolo/datasets/traffic_signs/images");
+        this->declare_parameter<std::string>("directory", "train_yolo/datasets/yolo_workshop/images");
         this->directory_ = this->get_parameter("directory").get_value<std::string>();
 
         // States

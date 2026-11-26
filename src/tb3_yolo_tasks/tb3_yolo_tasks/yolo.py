@@ -7,7 +7,7 @@ import rclpy
 from rclpy.node import Node
 import cv_bridge
 from ultralytics import YOLO
-from cv2 import QRCodeDetector
+# from cv2 import QRCodeDetector
 
 from sensor_msgs.msg import CompressedImage
 from std_msgs.msg import Int64MultiArray
@@ -28,12 +28,12 @@ class YOLOAndQR(Node):
             Int64MultiArray, 'yolo/result', 2)
         
         # YOLO Model
-        path_to_model = os.path.join(os.path.expanduser("~"), "tb3_yolo", "best.pt")
+        path_to_model = os.path.join(os.path.expanduser("~"), "tb3_yolo", "yolo26n.pt")  # change to "yolo26n.pt" for default model.
         print(f"Loading {path_to_model}...")
         self.model_ = YOLO(path_to_model)
 
-        # QRCode Detector (don't actually have to use YOLO)
-        self.qr_ = QRCodeDetector()
+        # # QRCode Detector (don't actually have to use YOLO)
+        # self.qr_ = QRCodeDetector()
         
         # Other states / variables
         self.result = Int64MultiArray()
@@ -57,38 +57,40 @@ class YOLOAndQR(Node):
         self._pub_yolo_img.publish(msg_yolo_img) # publish annotated image.
 
         # Get the predicted classes and their confidence values
-        classes = results[0].boxes.cls.numpy()
-        confidence_values = results[0].boxes.conf.numpy()    
+        classes = results[0].boxes.cls.cpu().numpy()
+        confidence_values = results[0].boxes.conf.cpu().numpy()    
 
         # Return if no class identified
         if len(classes) == 0:
-            self.result.data = [-1, -1]
+            # self.result.data = [-1, -1]
+            self.result.data = [-1]
         else:
 
             # If at least one class is identified, get the class that has the highest confidence value
             index_of_best_confidence = np.argmax(confidence_values)
             best_class = int(classes[index_of_best_confidence])
             
-            # if it is a QR code, decode it
-            if best_class == 2: 
-                retval, decoded_info, points, straight_qrcode = self.qr_.detectAndDecodeMulti(img=image)
-                if len(decoded_info) > 0:
-                    if decoded_info[0] == 'spin left': # just take the first decoded message since there is only one QR code most of the time
-                        self.result.data[1] = 0
-                    elif decoded_info[0] == 'spin right':
-                        self.result.data[1] = 1
-                    elif decoded_info[0] == 'dance left':
-                        self.result.data[1] = 2
-                    elif decoded_info[0] == 'dance right':
-                        self.result.data[1] = 3
-                    else:
-                        self.result.data[1] = -1
-                else:
-                    self.result.data[1] = -1 # false positive / occluded
-            else:
-                self.result.data[1] = -1
+            # # if it is a QR code, decode it
+            # if best_class == 2: 
+            #     retval, decoded_info, points, straight_qrcode = self.qr_.detectAndDecodeMulti(img=image)
+            #     if len(decoded_info) > 0:
+            #         if decoded_info[0] == 'spin left': # just take the first decoded message since there is only one QR code most of the time
+            #             self.result.data[1] = 0
+            #         elif decoded_info[0] == 'spin right':
+            #             self.result.data[1] = 1
+            #         elif decoded_info[0] == 'dance left':
+            #             self.result.data[1] = 2
+            #         elif decoded_info[0] == 'dance right':
+            #             self.result.data[1] = 3
+            #         else:
+            #             self.result.data[1] = -1
+            #     else:
+            #         self.result.data[1] = -1 # false positive / occluded
+            # else:
+            #     self.result.data[1] = -1
+            # self.result.data[0] = best_class
 
-            self.result.data[0] = best_class
+            self.result.data = [best_class]
         
         self._pub_yolo_result.publish(self.result)
 

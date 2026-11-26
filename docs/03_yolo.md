@@ -62,7 +62,7 @@ The trained YOLO model should be able to identify traffic signs at a T-junction.
 
 5. When complete, press `CTRL+C` on all three terminals.
 
-6. The pictures can be found in the `images` directory at the path `~/tb3_yolo_pc/train_yolo/datasets/traffic_signs/images/`. 
+6. The pictures can be found in the `images` directory at the path `~/tb3_yolo_pc/train_yolo/datasets/yolo_workshop/images/`. 
 Open `Files` in Ubuntu and type the directory path into the address bar to navigate to the folder.
 
 # 2.2&emsp;Overwriting Some Images
@@ -125,7 +125,7 @@ To capture different images of the same sign,
 
 5. Press `CTRL+C` on all three terminals when complete.
 
-As mentioned, the images can be found in the `~/tb3_yolo_pc/train_yolo/datasets/traffic_signs/images/` directory. 
+As mentioned, the images can be found in the `~/tb3_yolo_pc/train_yolo/datasets/yolo_workshop/images/` directory. 
 
 
 # 4&emsp;Labelling the Dataset
@@ -153,7 +153,7 @@ As mentioned, the images can be found in the `~/tb3_yolo_pc/train_yolo/datasets/
 
 10. Click `Export`.
 
-11. Download the `.zip` file, and extract all the `.txt` annotation files into the `~/train_yolo/datasets/traffic_signs/labels/` directory which is adjacent to the `images` directory.
+11. Download the `.zip` file, and extract all the `.txt` annotation files into the `~/train_yolo/datasets/yolo_workshop/labels/` directory which is adjacent to the `images` directory.
 
 12. Once extracted, double check that the `.txt` files have the correct IDs. Each `.txt` file of the corresponding image will have the following format:
 
