@@ -17,12 +17,12 @@ def generate_launch_description():
         output='screen')
     ld.add_action(node_viewer)
 
-    node_yolo = Node(
-        package="tb3_yolo_tasks",
-        executable="tb3_yolo_yolo",
-        name = 'tb3_yolo_yolo',
-        output="screen",
-    )
-    ld.add_action(node_yolo)
+    # node_yolo = Node(
+    #     package="tb3_yolo_tasks",
+    #     executable="tb3_yolo_yolo",
+    #     name = 'tb3_yolo_yolo',
+    #     output="screen",
+    # )
+    # ld.add_action(node_yolo)
     
     return ld

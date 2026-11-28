@@ -83,20 +83,19 @@ class Behavior(Node):
         '''
         # overwrite the current state
         self.state = new_state
-        self.get_logger().info(f"Switching to [{self.state.name}]")
 
         # set the goal point before transition to the new state
         if new_state == State.GO_TO_SIGN_1:
-            self.goal_x = 0.5
-            self.goal_y = -0.1
+            self.goal_x = 0.3 # 2.0
+            self.goal_y = -0.1 # 0.2
             self.goal_ang = - pi / 180.0 * 2.0
         elif new_state == State.GO_TO_SIGN_2:
-            self.goal_x = 0.3
-            self.goal_y = 0.0
+            self.goal_x = 0.5 # 3.0
+            self.goal_y = -0.1 # 1.0
             self.goal_ang = -pi / 180 * 175
         elif new_state == State.GO_TO_SIGN_3:
-            self.goal_x = 0.0
-            self.goal_y = 0.0
+            self.goal_x = 0.4 # 2.0
+            self.goal_y = 0.0 # 1.0
             self.goal_ang = pi/2
         elif new_state == State.GO_TO_END:
             self.goal_x = 0.0
@@ -168,23 +167,24 @@ class Behavior(Node):
                 self.transition_state_to(State.END)
 
         elif self.state == State.CAPTURE:
-            if self.image_class == -1: # no class seen
-                self.get_logger().info(f"Saw Image Class={self.image_class}")
-                self.transition_state_to(State.GO_TO_NEXT_SIGN)
-            elif self.image_class == 0: # class 0 seen
-                self.get_logger().info(f"Saw Image Class={self.image_class}")
-                self.transition_state_to(State.SPIN_LEFT_A)
-            elif self.image_class == 1: # class 1 seen
-                self.get_logger().info(f"Saw Image Class={self.image_class}")
-                self.transition_state_to(State.SPIN_RIGHT_A)
-            elif self.image_class == 2: # qr code seen
-                self.get_logger().info(f"Saw QR with message={self.qr_message}")
-                if self.qr_message == "spin left":
-                    self.transition_state_to(State.SPIN_LEFT_A)
-                elif self.qr_message == "spin right":
-                    self.transition_state_to(State.SPIN_RIGHT_A)
-                else: # no message? go to the next sign
-                    self.transition_state_to(State.GO_TO_NEXT_SIGN)
+            self.transition_state_to(State.GO_TO_NEXT_SIGN)
+            # if self.image_class == -1: # no class seen
+            #     self.get_logger().info(f"Saw Image Class={self.image_class}")
+            #     self.transition_state_to(State.GO_TO_NEXT_SIGN)
+            # elif self.image_class == 0: # class 0 seen
+            #     self.get_logger().info(f"Saw Image Class={self.image_class}")
+            #     self.transition_state_to(State.SPIN_LEFT_A)
+            # elif self.image_class == 1: # class 1 seen
+            #     self.get_logger().info(f"Saw Image Class={self.image_class}")
+            #     self.transition_state_to(State.SPIN_RIGHT_A)
+            # elif self.image_class == 2: # qr code seen
+            #     self.get_logger().info(f"Saw QR with message={self.qr_message}")
+            #     if self.qr_message == "spin left":
+            #         self.transition_state_to(State.SPIN_LEFT_A)
+            #     elif self.qr_message == "spin right":
+            #         self.transition_state_to(State.SPIN_RIGHT_A)
+            #     else: # no message? go to the next sign
+            #         self.transition_state_to(State.GO_TO_NEXT_SIGN)
         
         elif self.state == State.GO_TO_NEXT_SIGN:
             if self.at_sign == 1:
@@ -234,10 +234,7 @@ class Behavior(Node):
         
         :param threshold: If the robot is within this threshold distance (meters) from the goal point, the robot is considered to be on the goal point.
         '''
-
-        err = hypot(self.goal_x - self.rbt_x, self.goal_y - self.rbt_y)
-        print("dist:", err)
-        return err < threshold
+        return hypot(self.goal_x - self.rbt_x, self.goal_y - self.rbt_y) < threshold
 
     def rbt_ang_close_to_goal_ang(self, threshold=0.034):
         '''
@@ -245,10 +242,7 @@ class Behavior(Node):
         
         :param threshold: If the robot's heading is within a threshold angle (radians) from the final goal angle, the robot is considered to be facing the same direction.
         '''
-
-        err = ang_diff(self.goal_ang, self.rbt_ang)
-        print("angle(deg):", err / pi * 180)
-        return abs(err) < threshold
+        return abs(ang_diff(self.goal_ang, self.rbt_ang)) < threshold
     
     def try_get_rbt_pose(self):
         '''
