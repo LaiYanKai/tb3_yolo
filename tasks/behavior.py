@@ -143,10 +143,6 @@ class Behavior(Node):
         if not self.try_get_rbt_pose():
             return # wait until the robot is ready.
         
-        # Gets the lookahead point.
-        # lookahead_x, lookahead_y = self._get_lookahead_point(0.1)
-        # self._send_lookahead_to_controller(lookahead_x, lookahead_y, self.goal_ang)
-
         if self.state == State.GO_TO_SIGN_1:
             if self.rbt_close_to_goal(self.DISTANCE_THRESHOLD) and self.rbt_ang_close_to_goal_ang(self.GOAL_ANGLE_THRESHOLD):
                 self.at_sign = 1
@@ -168,23 +164,15 @@ class Behavior(Node):
 
         elif self.state == State.CAPTURE:
             self.transition_state_to(State.GO_TO_NEXT_SIGN)
-            # if self.image_class == -1: # no class seen
-            #     self.get_logger().info(f"Saw Image Class={self.image_class}")
-            #     self.transition_state_to(State.GO_TO_NEXT_SIGN)
-            # elif self.image_class == 0: # class 0 seen
-            #     self.get_logger().info(f"Saw Image Class={self.image_class}")
-            #     self.transition_state_to(State.SPIN_LEFT_A)
-            # elif self.image_class == 1: # class 1 seen
-            #     self.get_logger().info(f"Saw Image Class={self.image_class}")
-            #     self.transition_state_to(State.SPIN_RIGHT_A)
-            # elif self.image_class == 2: # qr code seen
-            #     self.get_logger().info(f"Saw QR with message={self.qr_message}")
-            #     if self.qr_message == "spin left":
-            #         self.transition_state_to(State.SPIN_LEFT_A)
-            #     elif self.qr_message == "spin right":
-            #         self.transition_state_to(State.SPIN_RIGHT_A)
-            #     else: # no message? go to the next sign
-            #         self.transition_state_to(State.GO_TO_NEXT_SIGN)
+            if self.image_class == 0: # class 0 seen
+                self.get_logger().info(f"Saw Image Class={self.image_class}")
+                self.transition_state_to(State.SPIN_LEFT_A)
+            elif self.image_class == 1: # class 1 seen
+                self.get_logger().info(f"Saw Image Class={self.image_class}")
+                self.transition_state_to(State.SPIN_RIGHT_A)
+            else: # nothing seen
+                self.get_logger().info(f"Saw nothing")
+                self.transition_state_to(State.GO_TO_NEXT_SIGN)
         
         elif self.state == State.GO_TO_NEXT_SIGN:
             if self.at_sign == 1:
@@ -263,41 +251,6 @@ class Behavior(Node):
         self.rbt_ang = atan2(sy_cp, cy_cp)
         return True
     
-    # def _get_lookahead_point(self, lookahead_distance: float):
-    #     '''
-    #     Gets the lookahead point that is a lookahead distance away from the robot. This point is in the direction of the goal along the path, from the closest point to the robot.
-    #     If the goal (last point on the path) is closer than the lookahead distance, the goal point is returned.
-    #     If the path has not yet been received, the robot's coordinates are returned.
-        
-    #     :param lookahead_distance: The lookahead distance in meters.
-    #     :type lookahead_distance: float
-    #     '''
-    #     if not self._path:
-    #         return (self.rbt_x, self.rbt_y)
-        
-    #     # Get closest
-    #     min_dist = inf
-    #     min_idx = len(self._path) - 1
-    #     for i, pose in enumerate(self._path):
-    #         dx = pose.pose.position.x - self.rbt_x
-    #         dy = pose.pose.position.y - self.rbt_y
-    #         dist = hypot(dx, dy)
-    #         if min_dist > dist:
-    #             min_dist = dist
-    #             min_idx = i
-
-    #     # Get lookahead
-    #     for i in range(min_idx, len(self._path)):
-    #         pos = self._path[i].pose.position
-    #         dx = pos.x - self.rbt_x
-    #         dy = pos.y - self.rbt_y
-    #         dist = hypot(dx, dy)
-    #         if dist > lookahead_distance:
-    #             return (pos.x, pos.y)
-            
-    #     goal_pose = self._path[-1]
-    #     return (goal_pose.pose.position.x, goal_pose.pose.position.y)
-
     def _request_plan(self, rbt_x: float, rbt_y: float, goal_x: float, goal_y: float, goal_ang: float):
         '''
         Requests for a path at regular intervals, determined by self._plan_period. The path found accounts for inflation zones.
@@ -341,53 +294,12 @@ class Behavior(Node):
         # self.get_logger().info(f"Sending Path Planning Request from Rbt @ ({rbt_x:7.3f}, {rbt_y:7.3f}) to Goal @ ({goal_x:7.3f}, {goal_y:7.3f})")
         self._pub_path_request.publish(msg_path_request)
 
-    # def _send_lookahead_to_controller(self, lookahead_x: float, lookahead_y: float, goal_ang: float):
-    #     '''
-    #     Publishes the lookahead point and the a "final" angle for the robot to turn to.
-    #     If the robot is able to reach the coordinates before another lookahead is published, the controller will turn the robot towards the final angle.
-        
-    #     :param lookahead_x: The x-coordinate (meters) of the lookahead point in the world frame.
-    #     :type lookahead_x: float
-    #     :param lookahead_y: The y-coordinate (meters) of the lookahead point in the world frame.
-    #     :type lookahead_y: float
-    #     :param goal_ang: The final angle (radians) to face in the world frame
-    #     :type goal_ang: float
-    #     '''
-    #     lookahead_pose = PoseStamped()
-    #     lookahead_pose.header.frame_id = "map"
-    #     lookahead_pose.header.stamp = self.get_clock().now().to_msg()
-    #     lookahead_pose.pose.position.x = lookahead_x
-    #     lookahead_pose.pose.position.y = lookahead_y
-    #     goal_ang = (goal_ang + pi) % (2*pi) - pi
-    #     q = lookahead_pose.pose.orientation
-    #     q.w = cos(goal_ang * 0.5)
-    #     q.z = sin(goal_ang * 0.5)
-    #     self._pub_lookahead.publish(lookahead_pose)
-
-    # def _callback_sub_path(self, msg: Path):
-    #     '''
-    #     Subscriber callback that is called everytime a path is received from the path planner.
-        
-    #     :param msg: Description
-    #     :type msg: Path
-    #     '''
-    #     self._path = msg.poses
-
     def _callback_yolo_result(self, msg: Int64MultiArray):
         '''
-        Subscriber callback for YOLO sign classes and QR messages.
+        Subscriber callback for YOLO sign classes
         '''
 
         self.image_class = msg.data[0]
-        # self.qr_message = ""
-        # if msg.data[1] == 0:
-        #     self.qr_message = "spin left"
-        # elif msg.data[1] == 1:
-        #     self.qr_message = "spin right"
-        # elif msg.data[1] == 2:
-        #     self.qr_message = "dance left"
-        # elif msg.data[1] == 3:
-        #     self.qr_message = "dance right"
 
 
 def ang_diff(goal_angle: float, initial_angle: float):

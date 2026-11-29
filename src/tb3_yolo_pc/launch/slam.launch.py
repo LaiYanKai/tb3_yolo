@@ -16,8 +16,7 @@ def generate_launch_description():
     ld = LaunchDescription()
 
     # Paths ==========================================================
-    pkg_tb3_yolo_bringup = FindPackageShare("tb3_yolo_bringup")
-    # pkg_turtlebot3_cartographer = FindPackageShare("turtlebot3_cartographer")
+    pkg_tb3_yolo_pc = FindPackageShare("tb3_yolo_pc")
     pkg_cartographer_ros = FindPackageShare("cartographer_ros")
 
     # Launch Arguments / Configs ==========================================================
@@ -31,7 +30,7 @@ def generate_launch_description():
     
     # Cartographer config dir
     cartographer_config_dir = LaunchConfiguration('cartographer_config_dir',
-        default=PathJoinSubstitution([pkg_tb3_yolo_bringup, 'params']))
+        default=PathJoinSubstitution([pkg_tb3_yolo_pc, 'params']))
     arg_cartographer_config_dir = DeclareLaunchArgument(
         'cartographer_config_dir',
         default_value=cartographer_config_dir,
@@ -89,7 +88,7 @@ def generate_launch_description():
             arguments=['-resolution', resolution, '-publish_period_sec', publish_period_sec])
     ld.add_action(node_cartographer_occupancy_grid)
 
-    rviz_path = PathJoinSubstitution([pkg_tb3_yolo_bringup, 'rviz', 'slam.rviz'])
+    rviz_path = PathJoinSubstitution([pkg_tb3_yolo_pc, 'rviz', 'slam.rviz'])
     node_rviz = Node(
         package='rviz2',
         executable='rviz2',

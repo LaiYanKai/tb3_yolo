@@ -28,7 +28,8 @@ class YOLOAndQR(Node):
             Int64MultiArray, 'yolo/result', 2)
         
         # YOLO Model
-        path_to_model = os.path.join(os.path.expanduser("~"), "tb3_yolo", "yolo26n.pt")  # change to "yolo26n.pt" for default model.
+        # YK: path to model should be a ros parameter
+        path_to_model = os.path.join(os.path.expanduser("~"), "tb3_yolo_rbt", "best.pt")  # change to "yolo26n.pt" for default model.
         print(f"Loading {path_to_model}...")
         self.model_ = YOLO(path_to_model)
 

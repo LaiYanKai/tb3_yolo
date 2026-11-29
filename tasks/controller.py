@@ -14,9 +14,6 @@ class Controller(Node):
         # Node Constructor =============================================================
         super().__init__(node_name)
 
-        # Lookahead subscriber
-        # self._sub_lookahead = self.create_subscription(PoseStamped, "lookahead", self._callback_sub_lookahead, 2)
-
         # Tf2
         self._tf_buffer = Buffer()
         self._tf_listener = TransformListener(self._tf_buffer, self)
@@ -123,21 +120,6 @@ class Controller(Node):
         msg_cmd_vel.twist.angular.z = float(ang_vel)
         self._pub_cmd_vel.publish(msg_cmd_vel)
 
-    # def _callback_sub_lookahead(self, msg: PoseStamped):
-    #     '''
-    #     Copies the lookahead coordinates and the final angle to the controller everytime they are received from behavior.
-        
-    #     :param msg: The received message.
-    #     :type msg: PoseStamped
-    #     '''
-    #     self.lookahead_x = msg.pose.position.x
-    #     self.lookahead_y = msg.pose.position.y
-
-    #     q = msg.pose.orientation
-    #     sy_cp = 2.0 * q.w * q.z # x and y are zero
-    #     cy_cp = 1.0 - 2.0 * q.z * q.z # y is zero
-    #     self.goal_ang = atan2(sy_cp, cy_cp)
-
     def try_get_rbt_pose(self):
         '''
         Returns true if the robot pose is available, false otherwise.
@@ -158,7 +140,6 @@ class Controller(Node):
         cy_cp = 1.0 - 2.0 * (q.y * q.y + q.z * q.z) # y is zero
         self.rbt_ang = atan2(sy_cp, cy_cp)
         return True
-
 
     def publish_lookahead(self, lookahead_x: float, lookahead_y: float, goal_ang: float):
         '''
@@ -229,7 +210,6 @@ class Controller(Node):
         '''
         self._path = msg.poses
 
-
 def clamp(value: float | int, low: float | int, high: float | int):
     '''
     This function can be used to constrain `value` to be within `low` and `high` inclusive.
@@ -263,8 +243,6 @@ def ang_diff(goal_angle: float, initial_angle: float):
     diff = float(goal_angle) - float(initial_angle)
     return (diff + pi) % (2*pi) - pi
 
-
-    
 
 # Main Boiler Plate =============================================================
 def main(args=None):

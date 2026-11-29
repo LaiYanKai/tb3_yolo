@@ -1,5 +1,6 @@
 #!/bin/bash
-cd $HOME/tb3_yolo/train_yolo
+WORKSPACE=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
+cd $WORKSPACE/train_yolo
 
 # remove the cache
 rm -rf datasets/yolo_workshop/labels.cache # delete cache to refresh the labels.

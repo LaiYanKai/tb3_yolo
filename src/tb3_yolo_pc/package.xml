@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
-  <name>tb3_yolo_bringup</name>
+  <name>tb3_yolo_pc</name>
   <version>0.0.0</version>
   <description>Answers at https://www.youtube.com/watch?v=dQw4w9WgXcQ</description>
   <maintainer email="lai.yankai@gmail.com">Lai Yan Kai</maintainer>

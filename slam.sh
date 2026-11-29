@@ -1,6 +1,8 @@
 #!/bin/bash
-cd $HOME/tb3_yolo
+WORKSPACE=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
+cd $WORKSPACE
+
 source install/setup.bash
-source robot_num.sh
-export TURTLEBOT3_MODEL=burger 
-ros2 launch tb3_yolo_bringup slam.launch.py resolution:=0.02
+source params.sh
+
+ros2 launch tb3_yolo_pc slam.launch.py resolution:=0.02

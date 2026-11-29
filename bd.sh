@@ -1,3 +1,5 @@
 #!/bin/bash
-cd $HOME/tb3_yolo
+WORKSPACE=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
+cd $WORKSPACE
+
 colcon build --symlink-install
