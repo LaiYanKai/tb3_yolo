@@ -4,4 +4,4 @@ cd $WORKSPACE
 
 source params.sh
 
-sshpass -p $1 ssh -o StrictHostKeyChecking=no robot@192.168.68.1$ROS_DOMAIN_ID
+sshpass -p $1 ssh -o StrictHostKeyChecking=no robot@$ROBOT_IP

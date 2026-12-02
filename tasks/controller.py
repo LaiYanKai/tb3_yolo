@@ -130,7 +130,6 @@ class Controller(Node):
             t = self._tf_buffer.lookup_transform('map', 'base_link', rclpy.time.Time())
         except:
             self.get_logger().info("Waiting for robot tf to become available...")
-            self.move(0.05, 0) # apply a small motion so that amcl starts publishing
             return False
 
         self.rbt_x = t.transform.translation.x
@@ -173,7 +172,7 @@ class Controller(Node):
 
         '''
         if not self._path:
-            return (self.rbt_x, self.rbt_y, 0.0)
+            return (self.rbt_x, self.rbt_y, self.rbt_ang)
         
         # Get closest
         min_dist = inf

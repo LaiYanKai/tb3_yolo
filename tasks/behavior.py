@@ -15,21 +15,21 @@ from tf2_ros.transform_listener import TransformListener
 
 class State(Enum):
     END = 0
-    GO_TO_SIGN_1 = 1,
-    GO_TO_SIGN_2 = 2,
-    GO_TO_SIGN_3 = 3,
-    GO_TO_END = 4,
+    GO_TO_SIGN_1 = 1
+    GO_TO_SIGN_2 = 2
+    GO_TO_SIGN_3 = 3
+    GO_TO_END = 4
 
-    CAPTURE = 10,
-    GO_TO_NEXT_SIGN = 11,
+    CAPTURE = 10
+    GO_TO_NEXT_SIGN = 11
 
     LEFT = 20
     RIGHT = 21
 
-    SPIN_LEFT_A = 31,
-    SPIN_LEFT_B = 32,
-    SPIN_RIGHT_A = 33,
-    SPIN_RIGHT_B = 34,
+    SPIN_LEFT_A = 31
+    SPIN_LEFT_B = 32
+    SPIN_RIGHT_A = 33
+    SPIN_RIGHT_B = 34
 
 class Behavior(Node):
 
@@ -51,7 +51,9 @@ class Behavior(Node):
         self._pub_path_request = self.create_publisher(Path, "path_request", 2)
 
         # Handles: Timers
-        self._timer = self.create_timer(0.2, self.finite_state_machine)
+        # Start the initial delay
+        self._timer = self.create_timer(1.0, self.delay_start) # every 1s, call self.delay_start()
+        self._cnt_delay_start = 5 # number of times self.delay_start() will be called
 
         # Other Instance Variables
         self._last_plan_time = self.get_clock().now()
@@ -294,12 +296,24 @@ class Behavior(Node):
         # self.get_logger().info(f"Sending Path Planning Request from Rbt @ ({rbt_x:7.3f}, {rbt_y:7.3f}) to Goal @ ({goal_x:7.3f}, {goal_y:7.3f})")
         self._pub_path_request.publish(msg_path_request)
 
+    def delay_start(self):
+        self.get_logger().info(f"Starting in {self._cnt_delay_start}...")
+        self._cnt_delay_start -= 1
+
+        # start fsm when delay completes
+        if self._cnt_delay_start <= 0:
+            self.destroy_timer(self._timer)
+            self._timer = self.create_timer(0.2, self.finite_state_machine) 
+
+    
     def _callback_yolo_result(self, msg: Int64MultiArray):
         '''
         Subscriber callback for YOLO sign classes
         '''
 
         self.image_class = msg.data[0]
+
+    
 
 
 def ang_diff(goal_angle: float, initial_angle: float):

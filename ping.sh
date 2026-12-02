@@ -4,4 +4,4 @@ cd $WORKSPACE
 
 source params.sh
 
-ping 192.168.68.1$ROS_DOMAIN_ID
+ping $ROBOT_IP
