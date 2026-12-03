@@ -1,21 +1,37 @@
-02&emsp;You Only Look Once (YOLO): Pre-trained Object Detection Model
+2&emsp;You Only Look Once (YOLO): Pre-trained Object Detection Model
 ==============
 
 ***2026 TurtleBot3 YOLO Workshop***
 
 **&copy; Lai Yan Kai, National University of Singapore**
 
-*Training a new object detection head from a pre-trained convolutional neural network.* Leverage transfer learning to quickly learn how to identify new objects.
+*Training a new object detection head from a pre-trained convolutional neural network. Leverage transfer learning to quickly learn how to identify new objects.*
 
 # Table of Contents
 
-<!-- [1&emsp;Background](#1background) -->
+[1&emsp;Background](#1background)
+
+[2&emsp;Identify Three Object Classes](#2identify-three-object-classes)
+
+[3&emsp;Take Pictures with Robot](#3take-pictures-with-robot)
+
+&emsp;[3.1&emsp;Bringup and View Camera Feed](#31bringup-and-view-camera-feed)
+
+&emsp;[3.2&emsp;Capture Images](#32capture-images)
+
+[4&emsp;Annotate the Dataset](#4annotate-the-dataset)
+
+[5&emsp;Train the YOLO Model](#5train-the-yolo-model)
+
+[6emsp;Transfer Trained Model to Robot](#6transfer-trained-model-to-robot)
+
+[7emsp;Test the Trained Model](#7test-the-trained-model)
 
 # 1&emsp;Background
 
 <!-- ![](img/rb0200.png) -->
 
-The YOLOv26 (`yolo26n.pt`) is an object identification model that is able to detect objects in images and videos. Objects that it has learnt to identify will be marked by bounding box in the images and videos.
+YOLOv26 (`yolo26n.pt`) is an object identification model that is able to detect objects in images and videos. Objects that it has learnt to identify will be marked by bounding box in the images and videos.
 
 YOLOv26 is a *pre-trained model*, meaning it has already been trained on a dataset. The dataset is the COCO dataset, which contains 80 different kinds (also called *classes* or *labels*) of objects. The full list of 80 classes are [located here](https://github.com/levan92/coco-classes-mapping/blob/master/coco80.names). 
 
@@ -23,7 +39,7 @@ The advantage of a pre-trained model is that it can be used to learn how to iden
 
 So if we want to learn about new classes of objects, we take advantage of this memory to learn how to quickly identify the new objects. We put a simple neural network called a *classification head* at the end of the pre-trained network, which contains new weights to be trained. Since the pre-trained model already contains weights on how to identify features, the primary task is to just to tune these new weights. There are typically much less weights in the head than in the pre-trained body, so learning is typically much faster than starting from scratch.
 
-# 2&emsp;Determine 3 New Easily-Identifiable Objects
+# 2&emsp;Identify Three Object Classes
 
 In this workshop we will try to train the new classification head on 3 new objects. Since this workshop is rather time-constrained, we will need to choose objects that are easily identifiable. To learn how to identify these objects, we will need to take many pictures of the objects from different perspectives, and annotate (label) the pictures.
 
@@ -40,14 +56,14 @@ Each object will be placed in one of three positions in the maze, so it makes se
     | Class 2: | Clock |
 
 
-# 3&emsp;Take Pictures With Robot
+# 3&emsp;Take Pictures with Robot
 
 This section assumes that you have the terminals **CmpA**, **CmpB**, **RbtA**, **RbtB**. 
 - **CmpA** and **CmpB** are located in the `tb3_yolo` directory on the PC.
 - **RbtA** and **RbtB** are already logged onto (via SSH) the robot, and in the `tb3_yolo_rbt` directory.
 - The value assigned to `ROS_DOMAIN_ID` in `params.sh` matches the robot (hostname) number.
 
-## 3.1&emsp;Start Sensors and View Camera Feed
+## 3.1&emsp;Bringup and View Camera Feed
 
 1. Stop all running operations on all terminals by sending `Ctrl+C`.
 
@@ -109,7 +125,7 @@ This section assumes that you have the terminals **CmpA**, **CmpB**, **RbtA**, *
 
 10. Remove the battery and charge it.
 
-# 4&emsp;Annotating the Dataset with MakeSense
+# 4&emsp;Annotate the Dataset
 
 1. Open a web browser and go to https://www.makesense.ai/. 
 
@@ -142,7 +158,7 @@ This section assumes that you have the terminals **CmpA**, **CmpB**, **RbtA**, *
     class_number  x_center  y_center  width  height
     ```
 
-# 5&emsp;Begin Training YOLO Model
+# 5&emsp;Train the YOLO Model
 
 1. With the images and labels in place, edit the `.yaml` configuration file for training the dataset. You may open from either the file explorer in VSCode, or from the terminal into VSCode using
 
@@ -172,7 +188,7 @@ This section assumes that you have the terminals **CmpA**, **CmpB**, **RbtA**, *
 
     Wait for about an hour. Have lunch, and we'll see you again after the tour.
 
-# 6&emsp;Transfer Trained YOLO Model to Robot
+# 6&emsp;Transfer Trained Model to Robot
 1. Once the model has been trained, locate the best model using `Files`. Navigate to `~/tb3_yolo/train_yolo/runs/detect`.
 
 2. Pick the most recent run. The most recent run should be contained in the `train-#` folder where `#` is the largest number. If you can't find the folder, then it is just `train`. Open this folder.
@@ -203,7 +219,7 @@ This section assumes that you have the terminals **CmpA**, **CmpB**, **RbtA**, *
 
 10. When successful, only `Uploaded YOLO Model` should be shown.
 
-# 7&emsp;Test the YOLO Model
+# 7&emsp;Test the Trained Model
 
 1. This section assumes that the robot has already been switched on, but not logged into.
 
@@ -233,10 +249,4 @@ This section assumes that you have the terminals **CmpA**, **CmpB**, **RbtA**, *
     ./view_yolo.sh
     ```
     
-    Wait for around 10 seconds for the camera feed with YOLO boxes to appear. If the feed does not appear in 20s:
-    
-    * Restart (`Ctrl+C` and run again) the `robot.sh`, `yolo.sh` and `view_yolo.sh` in that order. 
-    
-    * Otherwise, restart (send `sudo reboot` on either **RbtA** or **RbtB** terminal) the robot and repeat the steps. 
-    
-    * If all else fails, contact the teaching assistants.
+    Wait for around 10 seconds for the camera feed with YOLO boxes to appear. If the feed does not appear in 20s, refer to the [troubleshooting guide](04_Troubleshooting.md).

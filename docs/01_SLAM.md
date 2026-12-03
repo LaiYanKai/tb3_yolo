@@ -1,20 +1,40 @@
-01&emsp;Simultaneous Localization and Mapping (SLAM)
+1&emsp;Setting Up Robot and Simultaneous Localization and Mapping (SLAM)
 ==============
 
 ***2026 TurtleBot3 YOLO Workshop***
 
 **&copy; Lai Yan Kai, National University of Singapore**
 
-*Map an unknown static environment for subsequent navigation tasks.*
+*SLAM creates a map out of an unknown static environment for subsequent navigation tasks.*
 
 # Table of Contents
 
-<!-- [1&emsp;Background](#1background) -->
+[1&emsp;Background](#1background)
+
+&emsp;[1.1&emsp;Modified Turtlebot3 Burger](#11modified-turtlebot3-burger)
+
+&emsp;[1.2&emsp;SLAM](#12slam)
+
+[2&emsp;Setup Terminals](#2setup-terminals)
+
+[3&emsp;Configure Robot Number in `params.sh`](#3configure-robot-number-in-paramssh)
+
+[4&emsp;Switch On Robot](#4switch-on-robot)
+
+[5&emsp;SSH into Robot](#5ssh-into-robot)
+
+[6&emsp;Bringup the Robot](#6bringup-the-robot)
+
+[7&emsp;Teleoperate the Robot](#7teleoperate-the-robot)
+
+[8&emsp;Map the Playing Field with SLAM](#8map-the-playing-field-with-slam)
+
+[9&emsp;Localize the Robot](#9localize-the-robot)
 
 # 1&emsp;Background
 
 <!-- ![](img/rb0200.png) -->
-## 1.1&emsp;Modified Turtlebot 3
+## 1.1&emsp;Modified Turtlebot3 Burger
 
 The Turtlebot3 burger used in this workshop is modifed to have the following hardware:
 - Raspberry Pi 5, 8GB.
@@ -58,7 +78,7 @@ We will setup the terminals as shown, in a $2\times2$ layout. From the top-left 
 
 The two terminals on the top are meant for the robot, while the two terminals at the bottom are meant for the computer.
 
-# 2&emsp;Configure Robot Number in `params.sh` 
+# 3&emsp;Configure Robot Number in `params.sh` 
 
 Here we will launch the code editor (VSCode) and configure the robot number. The robot number must be configured so that the PC can communicate with the robot.
 
@@ -68,9 +88,10 @@ Here we will launch the code editor (VSCode) and configure the robot number. The
     code .
     ```
 
-2. In VSCode, open `params.sh`, and change the robot number to the number on your robot. Save with `Ctrl+S` when done.
+2. In VSCode, open `params.sh`, and confirm that the number beside `ROS_DOMAIN_ID` is the same as the number on your robot. If you make any changes, save the changes with `Ctrl+S`.
 
-# 3&emsp;Switch On Robot
+
+# 4&emsp;Switch On Robot
 
 Follow the steps below to turn on the robot:
 
@@ -80,7 +101,7 @@ Follow the steps below to turn on the robot:
 
 3. A melody should play, and the LED on the Raspberry Pi 5 on the upper platform should turn green.
 
-# 4&emsp;SSH into Robot
+# 5&emsp;SSH into Robot
 
 We will SSH into the robots on the terminals **RbtA** and **RbtB**. This will allows us to interact with the robot wirelessly via WiFi.
 
@@ -92,18 +113,32 @@ We will SSH into the robots on the terminals **RbtA** and **RbtB**. This will al
     ./ping.sh 
     ```
 
-3. In terminal **RbtA**, run the following command after replacing `<password>` in the code below with the robot password:
+3. Wait until a response arrives from the robot. The ping may initially be *unreachable*. When the robot is back on the network, you will see response times in milliseconds, as shown below:
+
+    ```
+    PING 192.168.68.123 (192.168.68.123) 56(84) bytes of data.
+    From 192.168.68.52 icmp_seq=1 Destination Host Unreachable
+    From 192.168.68.52 icmp_seq=2 Destination Host Unreachable
+    ...
+    64 bytes from 192.168.68.123: icmp_seq=16 ttl=64 time=2376 ms
+    64 bytes from 192.168.68.123: icmp_seq=17 ttl=64 time=1352 ms
+    64 bytes from 192.168.68.123: icmp_seq=18 ttl=64 time=328 ms
+    ```
+
+4. Stop the pinging with `Ctrl+C`.
+
+5. In the same terminal **RbtA**, run the following command after replacing `<password>` in the code below with the robot password:
 
     ```bash
     ./ssh.sh <password>
     ```
 
-4. Repeat the previous step for terminal **RbtB**, so that both **RbtA** and **RbtB** are now logged into the robot.
+6. Repeat the previous step for terminal **RbtB**, so that both **RbtA** and **RbtB** are now logged into the robot.
 
-5. In both terminals **RbtA** and **RbtB**, the terminals should be in the directory `~/tb3_yolo_rbt/`.
+7. In both terminals **RbtA** and **RbtB**, the terminals should be in the directory `~/tb3_yolo_rbt/`.
 
 
-# 5&emsp;Bringup the Robot
+# 6&emsp;Bringup the Robot
 
 Bringing up means enabling all the motors and sensors on the robot. This allows us to run algorithms that use the sensor data and move the robot. In order to do so, we must already have logged in to the robot via SSH.
 
@@ -125,17 +160,14 @@ Bringing up means enabling all the motors and sensors on the robot. This allows 
     ./view_cam.sh
     ```
 
-    Wait for about 10 seconds for the camera feed to show up. `Ctrl+C` terminal **CmpA** when done. Do not `Ctrl+C` the `robot.sh` from terminal **RbtA**.
+    Wait for about 10 seconds for the camera feed to show up. 
+    
+4. `Ctrl+C` terminal **CmpA** when done. Do not `Ctrl+C` the `robot.sh` from terminal **RbtA**.
 
-If the feed does not show up after several seconds:
+If the feed does not show up after several seconds, check the [Troubleshooting Guide](04_Troubleshooting.md).
         
-- Restart `robot.sh` in terminal **RbtA** and `view_cam.sh` in terminal **CmpA**.
 
-- If still not working, reboot the robot by sending `sudo reboot`, then re-login into the robot in **RbtA**. Run `robot.sh` again once logged in. Then, rerun `view_cam.sh` in terminal **CmpA**.
-
-- If still not working, seek help from the teaching assistants.
-
-# 6&emsp;Teleoperate the Robot
+# 7&emsp;Teleoperate the Robot
 
 Teleoperate means to use move the robot remotely. We will use `WASDX` keys to move the robot.
 
@@ -159,16 +191,9 @@ Teleoperate means to use move the robot remotely. We will use `WASDX` keys to mo
 
     - Press `S` to stop.
 
+If the robot does not move, check the [Troubleshooting Guide](04_Troubleshooting.md).
 
-Again, if you fail to reach any of the steps,
-
-- Restart all running scripts int he terminal.
-
-- If still not working, reboot the robot by sending `sudo reboot`, then re-login into the robot in **RbtA** and **RbtB**. Then, repeat running the scripts.
-
-- If still not working, seek help from the teaching assistants.
-
-# 7&emsp;Map the Playing field with SLAM 
+# 8&emsp;Map the Playing Field with SLAM 
 
 We will now begin mapping the playing field with SLAM. This is to create a map that the robot will use subsequently for the main task.
 
@@ -178,7 +203,7 @@ We will now begin mapping the playing field with SLAM. This is to create a map t
 
 3. Ensure that the battery is already pluggined in, and remove the DC jack from the robot.
 
-4. Place the robot at the starting point of the playing field.
+4. Place the robot at the starting point of the playing field (center of the cell on the bottom-left), pointing in the playing field's +x direction (right).
 
 5. Bringup the sensors in terminal **RbtA**:
 
@@ -200,26 +225,59 @@ We will now begin mapping the playing field with SLAM. This is to create a map t
 
 8. Begin to teleoperate and create a map of the playing field. The map does not need to be perfect, most of the corners just needs to be visible.
 
-9. Once the map is formed, save the map into the robot in terminal **RbtB** with:
+9. Once the map is formed, go to terminal **CmpA** and stop the teleoperation with `Ctrl+C`. **Do not stop the SLAM in terminal CmpB** 
+
+
+10. After interrupting, on terminal **CmpA**, save the map and send the map to the robot.
 
     ```bash
-    ./save_map.sh
+    ./save_map_send_to_rbt.sh <password>
     ```
 
-    If there is an error saying that the `map` topic cannot be subscribed, please approach the teaching assistant.
+11. In terminal **RbtB**, re-build the packages on the robot to install the newly transferred map:
 
-Again, if you fail to reach any of the steps,
+    ```bash
+    ./bd.sh
+    ```
 
-- Restart all running scripts int he terminal.
+12. You may now stop the SLAM algorithm in terminal **CmpB** with `Ctrl+C`. Only the `robot.sh` should be running in terminal **RbtA**.
 
-- If still not working, reboot the robot by sending `sudo reboot`, then re-login into the robot in **RbtA** and **RbtB**. Then, repeat running the scripts.
+# 9&emsp;Localize the Robot
 
-- If still not working, seek help from the teaching assistants.
+Localization algorithms, in this case adaptive Monte-Carlo localization (AMCL), helps the robot to find its position based on sensor readings and the map previously generated by SLAM. For this robot, the LiDAR readings are used to generate a representation of the surroundings. AMCL compares this representation to the map, and finds the most likely position. The guess is further refined as the robot moves around, because more information about the surroundings are gathered. 
 
-# 8&emsp;Turning off the Robot
-1. In a terminal of the robot (the robot's username can be seen on the bottom-left of the terminal), run the following command:
-  ```bash
-  sudo shutdown now
-  ```
-2. Wait for about 5 seconds, and until the Raspberry Pi's LED has turned red and stopped blinking.
-3. Flick the switch on the OpenCR board to the left.
+Each guess of the position is called a particle. The tiny green arrows that you will see later represents one particle, and AMCL uses a weighted average of all particles to get a good guess about the robot's position. If the map contains unique features (e.g. rooms), every particle is able to converge quickly to the true position. However, if the map contains similar looking features at different positions, the particles may converge to these positions, and it may become difficult for convergence to happen. In this workshop, the playing field is designed to have unique features, so localization can occur quickly.
+
+1. To begin localization, make sure that the map is already generated by SLAM from the previous section. 
+
+2. Ensure that the `robot.sh` is running terminal in **RbtA**.
+
+3. In terminal **RbtB**, start the localization using your map.
+
+    ```bash
+    ./localize.sh
+    ```
+
+4. In terminal **CmpA**, view the localization with
+
+    ```bash
+    ./view_run.sh
+    ```
+
+5. Once RViz appears, you may be able to see the LiDAR readings (point cloud) along with your SLAM map. Give AMCL an initial pose (position and orientation) estimate by clicking the `2D Pose Estimate` button on the top bar. **Do not confuse** this with `Nav2 Goal` as both buttons have the same icon.
+
+6. Look at where the robot is positioned and which direction it is pointing. You will need to drag and hold the mouse where the robot is. *Click* at your best guess of the robot's position, and then *drag* in the direction of where the robot is pointing. A big green arrow should appear where you click, and point in the direction where you drag it. Do not worry about making the initial guess bad, as you can redo the pose estimate, or rely on the localization later when the robot starts moving.
+
+7. In terminal **CmpB**, begin teleoperation:
+
+    ```bash
+    ./teleop.sh
+    ```
+
+    Move the robot around the playing field, and observe that the localization will converge to the true position of the robot. Observe the green particles converging as the robot moves. Each green particle is a guess of the robot's position, and since the playing field has unique "rooms", AMCL can quickly identify these features from the LiDAR, causing the particles to converge towards the true position.
+
+    You may move the robot aggressively to appreciate how powerful localization is.
+
+8. Once you are done, you may send `Ctrl+C` on all four terminals.
+
+9. Put the robot back on your table, and connect the DC jack to the OpenCR board of the robot. The DC jack prevents the battery from discharging, and is good practice to connect the DC jack every time the robot is not running on the playing field.
