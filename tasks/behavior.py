@@ -88,20 +88,20 @@ class Behavior(Node):
 
         # set the goal point before transition to the new state
         if new_state == State.GO_TO_SIGN_1:
-            self.goal_x = 0.3 # 2.0
-            self.goal_y = -0.1 # 0.2
-            self.goal_ang = - pi / 180.0 * 2.0
+            self.goal_x = 0.0 # 2.0
+            self.goal_y = 0.6 # 0.2
+            self.goal_ang = - pi / 180.0 * 90.0
         elif new_state == State.GO_TO_SIGN_2:
-            self.goal_x = 0.5 # 3.0
-            self.goal_y = -0.1 # 1.0
-            self.goal_ang = -pi / 180 * 175
+            self.goal_x = 1.7 # 3.0
+            self.goal_y = 0.9 # 1.0
+            self.goal_ang = -pi / 180 * 0.0
         elif new_state == State.GO_TO_SIGN_3:
-            self.goal_x = 0.4 # 2.0
-            self.goal_y = 0.0 # 1.0
+            self.goal_x = 0.0 # 2.0
+            self.goal_y = 1.8 # 1.0
             self.goal_ang = pi/2
         elif new_state == State.GO_TO_END:
-            self.goal_x = 0.0
-            self.goal_y = 0.0
+            self.goal_x = 1.5
+            self.goal_y = 2.5
             self.goal_ang = 0.0
         elif new_state == State.LEFT:
             self.goal_x = self.rbt_x
