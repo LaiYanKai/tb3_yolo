@@ -1,31 +1,14 @@
-```bash
-sudo apt update
-sudo apt upgrade -y
-sudo apt install ros-jazzy-desktop ros-dev-tools ros-jazzy-turtlebot3-gazebo ros-jazzy-turtlebot3-teleop ros-jazzy-turtlebot3-cartographer ros-jazzy-nav2-map-server ros-jazzy-nav2-bringup python3-pip -y
-pip install ultralytics "numpy<2" --break-system-packages
+***2026 TurtleBot3 YOLO Workshop***
+---
 
-cd $HOME
-git clone https://github.com/laiyankai/tb3_yolo
-cd $HOME/tb3_yolo
-colcon build --symlink-install
-chmod +x *.sh
-echo $ROS_DOMAIN_ID
+**&copy; Lai Yan Kai, National University of Singapore**
 
-```
-```bash
-sudo dd if=/dev/mmcblk0 of=/home/lyk/tb3_jazzy_c1_cam3.img bs=4M status=progress
+[Laboratory General Safety Rules and Policies](docs/00_safety.md)
 
-```
+[1&emsp;Setting Up Robot and Simultaneous Localization and Mapping (SLAM)](docs/01_SLAM.md)
 
+[2&emsp;You Only Look Once (YOLO): Pre-trained Object Detection Model](docs/02_YOLO.md)
 
-```bash
-ssh ece@10.42.0.
-```
+[3&emsp;Robot Behavior with Finite State Machine](docs/03_behavior.md)
 
-```bash
-rm -rf $HOME/tb3_yolo
-wget https://raw.githubusercontent.com/LaiYanKai/Misc/main/tb3_jazzy_c1_cam3/flash.sh
-wget https://raw.githubusercontent.com/LaiYanKai/Misc/main/tb3_jazzy_c1_cam3/robot.sh
-chmod +x *.sh
-echo $ROS_DOMAIN_ID
-```
+[4&emsp;Troubleshooting Guide](docs/04_Troubleshooting.md)

@@ -1,6 +1,18 @@
-4&emsp;Troubleshooting
+4&emsp;Troubleshooting Guide
+==============
 
-4.1&emsp;Robot
+***2026 TurtleBot3 YOLO Workshop***
+
+**&copy; Lai Yan Kai, National University of Singapore**
+
+# Table of Contents
+
+[1&emsp;Robot Not Behaving](#1robot-not-behaving)
+
+[2&emsp;Shutting Down the Robot](#2shutting-down-the-robot)
+
+# 1&emsp;Robot Not Behaving
+
 1. Interrupt all operations in all terminals using `Ctrl+C`.
 
 2. Re-run all operations you want to urn in all terminals, first starting with `robot.sh`.
@@ -43,11 +55,10 @@
 
 
 
-# 9&emsp;Turning off the Robot
 
-This section is **for your information only**. **Skip this section if following the  
+# 2&emsp;Shutting Down the Robot
 
-To turn off the robot, turn off the Raspberry Pi first, before flipping the switch on the OpenCR board.
+To swtich off the robot, turn off the Raspberry Pi first, before flipping the switch on the OpenCR board.
 
 1. Either press the small white button beside Raspberry Pi's LED, or in either terminal **RbtA** or **RbtB**, run the following command:
   
