@@ -47,7 +47,7 @@ Each object will be placed in one of three positions in the maze, so it makes se
 
 1. Keeping in mind these constraints, every member in the team should propose one object that is available to them right now or in the workshop.
 
-2. Assign a integer, ***starting from zero**, for each object. For the chosen objects `lotion`, `powder`, `clock`, we can assign it like this:
+2. Assign a integer, **starting from zero**, for each object. For the chosen objects `lotion`, `powder`, `clock`, we can assign it like this:
 
     | | |
     |-|-|
@@ -131,26 +131,46 @@ This section assumes that you have the terminals **CmpA**, **CmpB**, **RbtA**, *
 
 2. Click `Get Started` on the bottom right.
 
+    ![](img/ms_get_started.png)
+
 3. Click on `Drop images or ... Click here to select them` to upload all the images from the `~/tb3_yolo/train_yolo/datasets/yolo_workshop/images` directory. Wait for several seconds for the images to be transferred.
+
+    ![](img/ms_drop_img.png)
 
 4. The box should subsequently show about 150 images loaded (depends on how many you took). Click `Object Detection` to begin.
 
+    ![](img/ms_img_uploaded.png)
+
 5. Click on the `Your label list is empty` to create a label for each of the image class. Suppose the classes are the same as above.
+
+    ![](img/ms_labels.png)
+
     - The first class should correspond to class `0` chosen earlier, which is `lotion` in this example.
     - The second class should correspond to class `1`, which is `powder` in this example.
     - The third class should correspond to class `2`, which is `clock` in this example.
 
 6. Click `Start project`.
 
+    ![](img/ms_labels2.png)
+    
+
 7. Begin to spend about half an hour annotating, by drawing **rectangular** (the default) bounding boxes across the object in every image. Ensure that the correct label is chosen. Multiple objects in the same image should be annotated. Every team member should take turns labelling 50 images.
+
+    ![](img/ms_ann.png)
 
 8. Once the labelling is complete, click `Actions` on the top left, and click `Export Annotations`.
 
+    ![](img/ms_actions.png)
+
 9. Select `A .zip package containing files in YOLO format`.
+
+    ![](img/ms_export.png)
 
 10. Click `Export`.
 
 11. Download the `.zip` file, and extract all the `.txt` annotation files into the `~/tb3_yolo/train_yolo/datasets/yolo_workshop/labels/` directory which is adjacent to the `images` directory.
+
+    ![](img/ms_path.png)
 
 12. Once extracted, double check that the `.txt` files have the correct class numbers. Each `.txt` file of the corresponding image will have the following format:
 
@@ -250,3 +270,10 @@ This section assumes that you have the terminals **CmpA**, **CmpB**, **RbtA**, *
     ```
     
     Wait for around 10 seconds for the camera feed with YOLO boxes to appear. If the feed does not appear in 20s, refer to the [troubleshooting guide](04_Troubleshooting.md).
+
+    ![](img/yolo1.png)
+    ![](img/yolo2.png)
+    ![](img/yolo3.png)
+    ![](img/yolo4.png)
+    ![](img/yolo5.png)
+
