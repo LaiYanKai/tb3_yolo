@@ -143,7 +143,7 @@ Using intermediate states to separating a large angle into smaller angles, imple
 
 - For the first class, rotate right by 270 degrees.
 
-- For the second class, rotate left by 215 degrees.
+- For the second class, rotate left by 225 degrees.
 
 ## 2.3&emsp;Implement Action for the Third Class
 

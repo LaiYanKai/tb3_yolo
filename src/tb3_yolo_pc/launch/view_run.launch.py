@@ -20,7 +20,7 @@ def generate_launch_description():
     # Nodes ==========================================================
     node_viewer = Node(
         package='tb3_yolo_camera',
-        executable='tb3_yolo_viewer',
+        executable='viewer',
         name='tb3_yolo_viewer',
         parameters=[{'topic': '/yolo/image/compressed', 'window': 'view_yolo'}],
         output='screen',

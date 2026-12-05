@@ -7,16 +7,15 @@ import rclpy
 from rclpy.node import Node
 import cv_bridge
 from ultralytics import YOLO
-# from cv2 import QRCodeDetector
 
 from sensor_msgs.msg import CompressedImage
 from std_msgs.msg import Int64MultiArray
 
 
-class YOLOAndQR(Node):
+class YOLONode(Node):
 
     def __init__(self):
-        super().__init__('run')
+        super().__init__('tb3_yolo_yolo')
         
         # Handles
         self._cv_bridge = cv_bridge.CvBridge()
@@ -30,11 +29,9 @@ class YOLOAndQR(Node):
         # YOLO Model
         # YK: path to model should be a ros parameter
         path_to_model = os.path.join(os.path.expanduser("~"), "tb3_yolo_rbt", "best.pt")  # change to "yolo26n.pt" for default model.
-        print(f"Loading {path_to_model}...")
+        self.get_logger().info(f"Loading {path_to_model}...")
         self.model_ = YOLO(path_to_model)
-
-        # # QRCode Detector (don't actually have to use YOLO)
-        # self.qr_ = QRCodeDetector()
+        self.get_logger().info(f"Loaded {path_to_model}! \033[1;37mBegin!\033[0m")
         
         # Other states / variables
         self.result = Int64MultiArray()
@@ -70,26 +67,6 @@ class YOLOAndQR(Node):
             # If at least one class is identified, get the class that has the highest confidence value
             index_of_best_confidence = np.argmax(confidence_values)
             best_class = int(classes[index_of_best_confidence])
-            
-            # # if it is a QR code, decode it
-            # if best_class == 2: 
-            #     retval, decoded_info, points, straight_qrcode = self.qr_.detectAndDecodeMulti(img=image)
-            #     if len(decoded_info) > 0:
-            #         if decoded_info[0] == 'spin left': # just take the first decoded message since there is only one QR code most of the time
-            #             self.result.data[1] = 0
-            #         elif decoded_info[0] == 'spin right':
-            #             self.result.data[1] = 1
-            #         elif decoded_info[0] == 'dance left':
-            #             self.result.data[1] = 2
-            #         elif decoded_info[0] == 'dance right':
-            #             self.result.data[1] = 3
-            #         else:
-            #             self.result.data[1] = -1
-            #     else:
-            #         self.result.data[1] = -1 # false positive / occluded
-            # else:
-            #     self.result.data[1] = -1
-            # self.result.data[0] = best_class
 
             self.result.data = [best_class]
         
@@ -97,7 +74,7 @@ class YOLOAndQR(Node):
 
 def main(args=None):
     rclpy.init(args=args)
-    rclpy.spin(YOLOAndQR())
+    rclpy.spin(YOLONode())
     rclpy.shutdown()
 
 
